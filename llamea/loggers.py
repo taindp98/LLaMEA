@@ -42,9 +42,10 @@ class ExperimentLogger:
         Sets up a new logging directory named with the current date and time.
 
         Args:
-            name (str): The name of the experiment.
+            name (str): The name of the experiment. May contain path separators
+                to place the log directory inside a subdirectory hierarchy.
         """
-        self.working_date = datetime.today().strftime("%m-%d_%H%M%S")
+        self.working_date = datetime.today().strftime("%H%M%S")
         self.dirname = self.create_log_dir(name)
         self.attempt = 0
 
@@ -59,15 +60,19 @@ class ExperimentLogger:
         Creates a new directory for logging experiments based on the current date and time.
         Also creates subdirectories for IOH experimenter data and code files.
 
+        ``name`` may contain path separators (e.g. ``"reprod_llamea/2025-05-26"``)
+        to place the log directory inside a subdirectory hierarchy. The leaf
+        directory is prefixed with the current time so simultaneous runs do not
+        collide.
+
         Returns:
-            str: The name of the created directory.
+            str: The path of the created leaf directory.
         """
-        model_name = name.split("/")[-1]
-        today = self.working_date
-        dirname = f"exp-{today}-{name}"
-        os.mkdir(dirname)
-        os.mkdir(f"{dirname}/configspace")
-        os.mkdir(f"{dirname}/code")
+        parent, leaf = os.path.split(name.rstrip("/"))
+        dirname = os.path.join(parent, f"{self.working_date}_{leaf}") if parent else f"{self.working_date}_{leaf}"
+        os.makedirs(dirname, exist_ok=False)
+        os.makedirs(f"{dirname}/configspace", exist_ok=True)
+        os.makedirs(f"{dirname}/code", exist_ok=True)
         return dirname
 
     def log_conversation(self, role, content):
@@ -105,6 +110,7 @@ class ExperimentLogger:
             individual (Individual): potential solution to be logged.
         """
         ind_dict = individual.to_dict()
+        ind_dict["evaluation_index"] = self.attempt
         with jsonlines.open(f"{self.dirname}/log.jsonl", "a") as file:
             file.write(convert_to_serializable(ind_dict))
 

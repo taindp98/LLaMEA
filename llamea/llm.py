@@ -254,7 +254,7 @@ class OpenAI_LLM(LLM):
     A manager class for handling requests to OpenAI's GPT models.
     """
 
-    def __init__(self, api_key, model="gpt-4-turbo", temperature=0.8, **kwargs):
+    def __init__(self, api_key, model="gpt-4-turbo", temperature=0.8, llm_timeout=300, **kwargs):
         """
         Initializes the LLM manager with an API key and model name.
 
@@ -262,6 +262,8 @@ class OpenAI_LLM(LLM):
             api_key (str): api key for authentication.
             model (str, optional): model abbreviation. Defaults to "gpt-4-turbo".
                 Options are: gpt-3.5-turbo, gpt-4-turbo, gpt-4o, and others from OpeNAI models library.
+            llm_timeout (int): seconds to wait for a single LLM API response before
+                raising a timeout error (and retrying). Defaults to 300s (5 min).
         """
         if openai is None:  # pragma: no cover - optional dependency
             raise ImportError(
@@ -273,6 +275,7 @@ class OpenAI_LLM(LLM):
         logging.getLogger("openai").setLevel(logging.ERROR)
         logging.getLogger("httpx").setLevel(logging.ERROR)
         self.temperature = temperature
+        self.llm_timeout = llm_timeout
 
     def query(self, session_messages, max_retries: int = 5, default_delay: int = 10):
         """
@@ -293,6 +296,7 @@ class OpenAI_LLM(LLM):
                     model=self.model,
                     messages=session_messages,
                     temperature=self.temperature,
+                    timeout=self.llm_timeout,
                 )
                 return response.choices[0].message.content
 

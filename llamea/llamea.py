@@ -438,6 +438,7 @@ class LLaMEA:
             )
         except Exception as e:
             print(f"Parallel time out in initialization {e}, retrying.")
+            population_gen = []
         for p in population_gen:
             population.append(p)
 
@@ -1172,6 +1173,7 @@ Feedback:
                 )
             except Exception as e:
                 print("Parallel time out .")
+                new_population_gen = []
 
             for p in new_population_gen:
                 if math.isnan(p.fitness):
