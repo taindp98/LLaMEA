@@ -337,9 +337,7 @@ class LLaMEA:
         self.tournament_size = tournament_size
 
         if self.log:
-            modelname = self.model.replace(":", "_")
-            modelname = self.model.replace("/", "_")
-            self.logger = ExperimentLogger(f"LLaMEA-{modelname}-{experiment_name}")
+            self.logger = ExperimentLogger(experiment_name)
             self.llm.set_logger(self.logger)
         else:
             self.logger = None
@@ -436,11 +434,10 @@ class LLaMEA:
                 delayed(self.initialize_single)()
                 for _ in range(self.n_parents - len(population))
             )
+            for p in population_gen:
+                population.append(p)
         except Exception as e:
             print(f"Parallel time out in initialization {e}, retrying.")
-            population_gen = []
-        for p in population_gen:
-            population.append(p)
 
         if self.evaluate_population:
             population = self.evaluate_population_fitness(population)
@@ -1171,14 +1168,13 @@ Feedback:
                     delayed(self.evolve_solution)(individual)
                     for individual in new_offspring_population
                 )
+                for p in new_population_gen:
+                    if math.isnan(p.fitness):
+                        p.fitness = self.worst_value
+                    new_population.append(p)
             except Exception as e:
-                print("Parallel time out .")
-                new_population_gen = []
-
-            for p in new_population_gen:
-                if math.isnan(p.fitness):
-                    p.fitness = self.worst_value
-                new_population.append(p)
+                print(f"Parallel time out or error: {e}")
+                self.logevent(f"Parallel processing interrupted: {e}")
 
             if self.evaluate_population:
                 new_population = self.evaluate_population_fitness(new_population)
