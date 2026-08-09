@@ -163,11 +163,14 @@ class LLM(ABC):
             dfm = DiffModeManager(base_code, code)
             code = dfm()
 
-        name = re.findall(
+        names = re.findall(
             r"(?:def|class)\s*(\w*).*\:",
             code,
             re.IGNORECASE,
-        )[0]
+        )
+        if not names:
+            raise NoCodeException("Could not extract function or class name from the generated code.")
+        name = names[0]
         desc = self.extract_algorithm_description(message)
         cs = None
         if HPO and ConfigurationSpace is not None:

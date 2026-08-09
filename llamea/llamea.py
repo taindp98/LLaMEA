@@ -477,14 +477,14 @@ class LLaMEA:
         Returns:
             Solution: The updated solution with feedback, fitness and error information filled in.
         """
-        with contextlib.redirect_stdout(None):
+        with open(os.devnull, 'w') as fnull, contextlib.redirect_stdout(fnull):
             updated_individual = self.f(individual, self.logger)
 
         return updated_individual
 
     def evaluate_population_fitness(self, new_population):
         """Evaluate a full population of solutions."""
-        with contextlib.redirect_stdout(None):
+        with open(os.devnull, 'w') as fnull, contextlib.redirect_stdout(fnull):
             # pass the new population and the parent population to the evaluation function
             evaluated_offspring, evaluated_parents = self.f(
                 new_population, self.population, self.logger
